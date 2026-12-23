@@ -7,10 +7,10 @@
   <style>
     :root { --bg: #f4f7f5; --card: #ffffff; --primary: #0f4c3a; --border: #d5dfd9; }
     * { box-sizing: border-box; }
-    body { font-family: system-ui, sans-serif; max-width: 1000px; margin: 20px auto; padding: 16px; background: var(--bg); color: #15211c; }
+    body { font-family: system-ui, sans-serif; max-width: 980px; margin: 20px auto; padding: 16px; background: var(--bg); color: #15211c; }
     header { display: flex; gap: 14px; align-items: center; background: var(--primary); color: #fff; padding: 16px 20px; border-radius: 14px; }
     header img { width: 64px; height: 64px; object-fit: contain; border-radius: 10px; background: #fff; padding: 4px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; margin-top: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 14px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
     button, select, input, textarea { padding: 8px 10px; border-radius: 8px; border: 1px solid #b6c6be; margin-top: 6px; font-size: 14px; }
     button { background: var(--primary); color: #fff; border: none; cursor: pointer; }
@@ -22,9 +22,6 @@
     th, td { border: 1px solid var(--border); padding: 7px; text-align: left; }
     th { background: #eef3f0; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .status-msg { font-size: 13px; color: #0f4c3a; font-weight: 600; margin-top: 6px; line-height: 1.5; }
-    .reply-box { background: #eef6f2; border: 1px solid #bdd8cb; padding: 12px; border-radius: 8px; margin-top: 8px; font-size: 14px; line-height: 1.7; white-space: pre-line; }
-    .chip { display: inline-block; background: #e6efea; color: #0f4c3a; padding: 4px 10px; border-radius: 999px; font-size: 12px; margin: 4px 4px 0 0; cursor: pointer; border: 1px solid #c3d6cb; }
   </style>
 </head>
 <body>
@@ -38,7 +35,7 @@
   </header>
 
   <p class="notice">
-    Tanbeeh: Yeh app tazkeer, parhne, aur mashq ke liye hai; tafseeli shari fatwe ke liye mufti sahib se ruju karein.
+    Tanbeeh: Yeh app tazkeer aur mashq ke liye hai; shari fatwe ke liye mufti sahib se ruju karein. Har user ka record sirf usi ke browser mein mehfooz rehta hai.
   </p>
 
   <div class="card">
@@ -53,15 +50,10 @@
         <input id="pinInput" type="password" placeholder="Principal PIN" />
         <button onclick="unlockPrincipal()">Unlock</button>
       </span>
-      <label style="margin-left:auto;">
-        <input type="checkbox" id="voiceReplyToggle" checked /> Har Harkat Voice ON
-      </label>
-      <select id="voiceListSelect" title="Available System Voice" style="max-width:190px;"></select>
       <span id="authBadge" style="font-weight:700; color:#0f4c3a;"></span>
     </div>
   </div>
 
-  <!-- Principal Panel -->
   <div id="principalPanel" class="card" style="display:none; margin-top:14px;">
     <h3>Principal Control (Sirf Muhammad Ismail Taab)</h3>
     <div class="row">
@@ -78,13 +70,6 @@
     </div>
     <hr />
     <div class="row">
-      <input id="maslaKey" placeholder="Keyword (e.g. tayammum)" />
-      <input id="maslaVideo" placeholder="Video URL/path (e.g. videos/tayammum.mp4)" style="width:220px;" />
-      <input id="maslaText" placeholder="Step-by-step masla (parhne aur voice ke liye)" style="width:300px;" />
-      <button onclick="addMaslaItem()">Masla + Video Save</button>
-    </div>
-    <hr />
-    <div class="row">
       <button class="secondary" onclick="exportIsolatedBackup()">Export JSON Backup</button>
       <input type="file" id="importInput" accept=".json" onchange="importIsolatedBackup(event)" />
       <button class="secondary" onclick="changePrincipalPin()">Change PIN</button>
@@ -92,68 +77,29 @@
     </div>
   </div>
 
-  <!-- Main Grid -->
   <div class="grid">
-    <div class="card" style="grid-column: 1 / -1;">
-      <h3>Masla Poochein (Likhein ya Bolein — Har Harkat Voice + Parhai + Auto Video)</h3>
-      <div class="row">
-        <input id="askInput" placeholder="Masla likhein: wudu, wazu, namaz, ghusl, roza, dua, test, marks..." style="flex:1; min-width:220px;" onkeydown="if(event.key==='Enter') searchMaslaAndPlay()" />
-        <select id="micLang">
-          <option value="ur-PK">Urdu (ur-PK)</option>
-          <option value="ar-SA">Arabic (ar-SA)</option>
-          <option value="en-US">English (en-US)</option>
-        </select>
-        <button onclick="searchMaslaAndPlay()">Video + Voice Jawab</button>
-        <button class="secondary" onclick="listenQuestion()">Bol Kar Puchein (Mic)</button>
-        <button class="secondary" onclick="speakCurrentReply()">Dobara Sunein</button>
-        <button class="secondary" onclick="stopAllVoice()">Voice Band</button>
-      </div>
-      <div style="margin-top:6px;">
-        <span class="chip" onclick="quickMasla('wudu')">Wudu / Wazu</span>
-        <span class="chip" onclick="quickMasla('namaz')">Namaz</span>
-        <span class="chip" onclick="quickMasla('ghusl')">Ghusl</span>
-        <span class="chip" onclick="quickMasla('roza')">Roza</span>
-        <span class="chip" onclick="quickMasla('dua')">Dua</span>
-        <span class="chip" onclick="quickMasla('test')">Test Date</span>
-        <span class="chip" onclick="quickMasla('marks')">Mere Marks</span>
-      </div>
-
-      <div id="assistantReply" class="reply-box">Kisi bhi masle ka naam likhein ya mic se bolein — har harkat ka jawab parhne aur voice mein milega aur video chalegi.</div>
-
-      <div class="row" style="margin-top:10px; align-items:flex-start;">
-        <div style="flex:1; min-width:260px;">
-          <video id="videoPlayer" controls playsinline preload="metadata" style="width:100%; max-height:360px; border-radius:10px; background:#000;"></video>
-          <div id="videoStatus" class="status-msg"></div>
-        </div>
-        <div style="min-width:220px; max-width:270px;">
-          <strong>Direct Local Video Chalayein:</strong>
-          <input type="file" id="videoFile" accept="video/mp4,video/*" onchange="playPickedVideo(event)" style="width:100%;" />
-          <input id="directVideoUrl" placeholder="Ya direct .mp4 link paste karein" style="width:100%;" />
-          <button class="secondary" onclick="playDirectUrl()">Link Se Chalayein</button>
-          <small style="display:block; color:#556860; margin-top:6px;">
-            Auto-video ke liye repo/folder mein <code>videos/wudu.mp4</code> rakhein ya yahan se direct file/link dein.
-          </small>
-        </div>
-      </div>
-    </div>
-
     <div class="card">
-      <h3>Voice Tilawat / Muhasba Test (Bachay Bol Kar &amp; Parh Kar Sunaein)</h3>
+      <h3>Voice Tilawat / Muhasba Test</h3>
       <input id="testLabel" placeholder="Title (e.g. Sabaq / Dua)" style="width:100%;" />
       <textarea id="expectedText" rows="2" style="width:100%;">بسم الله الرحمن الرحيم</textarea>
       <div class="row">
         <button onclick="startVoiceTest()">Bol Kar Sunayein</button>
-        <button class="secondary" onclick="speakText(document.getElementById('expectedText').value, 'ar-SA')">Sabaq Sunein (Voice)</button>
-        <button class="secondary" onclick="scoreAndSave(document.getElementById('expectedText').value, document.getElementById('expectedText').value)">Manual Pass Test</button>
+        <button class="secondary" onclick="speechSynthesis.cancel()">Voice Band</button>
       </div>
-      <div id="voiceStatus" class="status-msg"></div>
-      <div id="tokensBox" style="margin-top:8px;"></div>
-      <div id="resultBox" style="margin-top:6px; font-weight:700;"></div>
+      <div id="tokensBox" style="margin-top:10px;"></div>
+      <div id="resultBox" style="margin-top:8px; font-weight:700;"></div>
     </div>
 
     <div class="card">
       <h3>Test Dates</h3>
       <ul id="scheduleList"></ul>
+    </div>
+
+    <div class="card">
+      <h3>Buniyadi Shari Masail (Videos)</h3>
+      <input id="videoSrc" placeholder="videos/wudu.mp4" style="width:100%;" />
+      <button onclick="playLocalVideo()">Video Chalayein</button>
+      <video id="videoPlayer" controls style="width:100%; margin-top:8px; border-radius:8px;"></video>
     </div>
   </div>
 
@@ -173,36 +119,8 @@
   </div>
 
   <script>
-    const DB_KEY = "genius_public_isolated_db_v4";
-    const DEFAULT_PIN_HASH = "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4"; // 1234
-
-    const DEFAULT_MASAIL = {
-      wudu: {
-        keywords: ["wudu", "wazu", "wazoo", "وضو"],
-        video: "videos/wudu.mp4",
-        text: "Wudu ke aham arkan aur harkat:\n1. Niyat karein.\n2. Dono hath ghatton tak dhoyein.\n3. Teen bar kulli aur naak mein pani dalein.\n4. Poora chehra dhoyein.\n5. Kohniyon samet dono hath dhoyein.\n6. Sar ka masah karein.\n7. Takhnon samet dono paon dhoyein."
-      },
-      namaz: {
-        keywords: ["namaz", "salah", "salat", "نماز"],
-        video: "videos/namaz.mp4",
-        text: "Namaz ki aham harkat:\n1. Wudu aur qibla rukh ho kar niyat karein.\n2. Takbeer-e-Tahrima (Allahu Akbar) kahein.\n3. Qiyam mein Sana aur Surah Fatiha parhein.\n4. Ruku karein (Subhana Rabbiyal Azeem).\n5. Qauma aur do Sajde karein (Subhana Rabbiyal A'la).\n6. Qaada mein Tashahhud, Durood aur Salam ke sath namaz mukammal karein."
-      },
-      ghusl: {
-        keywords: ["ghusl", "ghusal", "غسل"],
-        video: "videos/ghusl.mp4",
-        text: "Ghusl ke faraiz aur tareeqa:\n1. Niyat karein.\n2. Hath aur sharmgah dhoyein.\n3. Kulli aur naak mein pani dalein.\n4. Pure badan par is tarah pani bahayein ke koi hissa khushk na rahe."
-      },
-      roza: {
-        keywords: ["roza", "sawm", "ramadan", "روزہ"],
-        video: "videos/roza.mp4",
-        text: "Roza:\n1. Sehri ke waqt niyat karein.\n2. Subah sadiq se maghrib tak khane, peene aur buri baaton se bachein.\n3. Maghrib ke waqt iftar karein."
-      },
-      dua: {
-        keywords: ["dua", "دعا", "sabaq"],
-        video: "videos/dua.mp4",
-        text: "Dua aur Sabaq:\n1. Shuru mein Bismillah parhein.\n2. Ilm ke liye: Rabbi zidni ilma.\n3. Aakhir mein Hamd aur Durood parhein."
-      }
-    };
+    const DB_KEY = "genius_public_isolated_db_v1";
+    const DEFAULT_PIN_HASH = "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4"; // sha256("1234") - deploy se pehle badal lein
 
     async function sha256(text) {
       const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -213,51 +131,10 @@
       pinHash: DEFAULT_PIN_HASH,
       logo: "",
       schedules: [{ title: "Sabaq / Dua Test", type: "Sabaq", date: "2026-12-28", totalMarks: 100 }],
-      masail: DEFAULT_MASAIL,
       students: {}
     };
 
-    if (!db.masail) db.masail = DEFAULT_MASAIL;
     let principalUnlocked = false;
-    let lastSpokenText = "";
-    let voicesCache = [];
-    let currentBlobUrl = "";
-
-    function loadVoices() {
-      if (!("speechSynthesis" in window)) return;
-      voicesCache = speechSynthesis.getVoices() || [];
-      const sel = document.getElementById("voiceListSelect");
-      if (!sel) return;
-      const prev = sel.value;
-      sel.innerHTML = voicesCache.length
-        ? voicesCache.map((v, i) => `<option value="${i}">${v.name} (${v.lang})</option>`).join("")
-        : `<option value="">Default System Voice</option>`;
-      if (prev && voicesCache[prev]) sel.value = prev;
-    }
-
-    if ("speechSynthesis" in window) {
-      loadVoices();
-      speechSynthesis.onvoiceschanged = loadVoices;
-    }
-
-    function pickBestVoice(lang) {
-      if (!voicesCache.length) return null;
-      const sel = document.getElementById("voiceListSelect");
-      if (sel && sel.value !== "" && voicesCache[Number(sel.value)]) {
-        return voicesCache[Number(sel.value)];
-      }
-      const prefix = (lang || "ur").split("-")[0].toLowerCase();
-      return (
-        voicesCache.find(v => v.lang.toLowerCase().startsWith(prefix)) ||
-        voicesCache.find(v => v.lang.toLowerCase().startsWith("hi")) ||
-        voicesCache.find(v => v.lang.toLowerCase().startsWith("en")) ||
-        voicesCache[0]
-      );
-    }
-
-    function stopAllVoice() {
-      if ("speechSynthesis" in window) speechSynthesis.cancel();
-    }
 
     function persist() {
       localStorage.setItem(DB_KEY, JSON.stringify(db));
@@ -277,40 +154,10 @@
       return db.students[sid];
     }
 
-    function speakText(text, lang = "ur-PK") {
-      lastSpokenText = text;
-      if (!document.getElementById("voiceReplyToggle").checked) return;
-      if (!("speechSynthesis" in window)) {
-        document.getElementById("voiceStatus").textContent = "Is browser mein speechSynthesis available nahi.";
-        return;
-      }
-      speechSynthesis.cancel();
-      const voice = pickBestVoice(lang);
-      const clean = String(text || "").replace(/\n+/g, ". ");
-      const u = new SpeechSynthesisUtterance(clean);
-      if (voice) {
-        u.voice = voice;
-        u.lang = voice.lang;
-      } else {
-        u.lang = lang;
-      }
-      u.onerror = () => {
-        document.getElementById("voiceStatus").textContent = "Voice playback block hui; upar se doosri voice select karein.";
-      };
-      speechSynthesis.speak(u);
-    }
-
-    function speakCurrentReply() {
-      const txt = lastSpokenText || document.getElementById("assistantReply").textContent;
-      speakText(txt, document.getElementById("micLang").value || "ur-PK");
-    }
-
     function onRoleChange() {
       const isPrincipal = document.getElementById("roleSelect").value === "principal";
-      document.getElementById("studentId").style.display = isPrincipal ? "none" : "inline-block";
       document.getElementById("pinArea").style.display = isPrincipal ? "inline-flex" : "none";
       document.getElementById("principalPanel").style.display = (isPrincipal && principalUnlocked) ? "block" : "none";
-      speakText(isPrincipal ? "Principal role select kiya gaya. PIN darj karein." : "Student role select kiya gaya.", "ur-PK");
     }
 
     async function unlockPrincipal() {
@@ -320,10 +167,8 @@
         principalUnlocked = true;
         document.getElementById("authBadge").textContent = "Principal Unlocked";
         onRoleChange();
-        speakText("Principal panel unlock ho gaya.", "ur-PK");
       } else {
         alert("Ghalat PIN");
-        speakText("Ghalat PIN.", "ur-PK");
       }
     }
 
@@ -333,7 +178,7 @@
       if (nextPin && nextPin.length >= 4) {
         db.pinHash = await sha256(nextPin);
         persist();
-        speakText("PIN update ho gaya.", "ur-PK");
+        alert("PIN hash update ho gaya.");
       }
     }
 
@@ -353,7 +198,6 @@
       reader.onload = () => {
         db.logo = reader.result;
         persist();
-        speakText("School logo save ho gaya.", "ur-PK");
       };
       reader.readAsDataURL(file);
     }
@@ -367,137 +211,6 @@
       if (!title || !date) return;
       db.schedules.push({ title, type, date, totalMarks });
       persist();
-      speakText(`Test schedule save ho gaya: ${title}`, "ur-PK");
-    }
-
-    function addMaslaItem() {
-      if (!principalUnlocked) return;
-      const key = document.getElementById("maslaKey").value.trim().toLowerCase();
-      const video = document.getElementById("maslaVideo").value.trim();
-      const text = document.getElementById("maslaText").value.trim();
-      if (!key || !text) return;
-      db.masail[key] = { keywords: [key], video, text };
-      persist();
-      speakText(`Masla ${key} save ho gaya.`, "ur-PK");
-    }
-
-    function quickMasla(word) {
-      document.getElementById("askInput").value = word;
-      searchMaslaAndPlay();
-    }
-
-    function attachVideoSource(src, label) {
-      const v = document.getElementById("videoPlayer");
-      const status = document.getElementById("videoStatus");
-      if (!src) {
-        status.textContent = "Is masle ke liye koi video link set nahi.";
-        return;
-      }
-      v.pause();
-      v.removeAttribute("src");
-      v.load();
-      v.src = src;
-      v.onerror = () => {
-        status.textContent = `Video load nahi hui (${label}). Agar repo mein ${src} nahi hai to right side se .mp4 file chunein ya direct link dein.`;
-      };
-      v.onloadeddata = () => {
-        status.textContent = `Video ready: ${label}`;
-      };
-      const playPromise = v.play();
-      if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(() => {
-          status.textContent = `Video loaded (${label}). Autoplay block ho to play button dabayein.`;
-        });
-      }
-    }
-
-    function playDirectUrl() {
-      const url = document.getElementById("directVideoUrl").value.trim();
-      if (!url) return;
-      attachVideoSource(url, url);
-    }
-
-    function playPickedVideo(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
-      currentBlobUrl = URL.createObjectURL(file);
-      attachVideoSource(currentBlobUrl, file.name);
-      ensureStudent(getStudentId()).activities.unshift(`Watched file: ${file.name}`);
-      persist();
-    }
-
-    function searchMaslaAndPlay() {
-      const q = document.getElementById("askInput").value.trim().toLowerCase();
-      const sid = getStudentId();
-      const st = ensureStudent(sid);
-
-      if (!q) {
-        const msg = "Box mein koi masla ya sawal likhein ya mic se bolein.";
-        document.getElementById("assistantReply").textContent = msg;
-        speakText(msg, "ur-PK");
-        return;
-      }
-
-      if (q.includes("test") || q.includes("date")) {
-        const next = db.schedules[db.schedules.length - 1];
-        const reply = next ? `Agla test ${next.title} hai, tareekh ${next.date}, kul marks ${next.totalMarks}.` : "Abhi koi test date darj nahi.";
-        document.getElementById("assistantReply").textContent = reply;
-        speakText(reply, "ur-PK");
-        return;
-      }
-
-      if (q.includes("result") || q.includes("marks")) {
-        const last = st.results[0];
-        const reply = last ? `${sid} ka aakhri result ${last.label} mein ${last.marks} hai, status ${last.status}.` : `${sid} ka abhi koi result save nahi.`;
-        document.getElementById("assistantReply").textContent = reply;
-        speakText(reply, "ur-PK");
-        return;
-      }
-
-      let matched = null;
-      let matchedKey = "";
-      for (const [k, item] of Object.entries(db.masail)) {
-        const hit = item.keywords.some(kw => q.includes(kw.toLowerCase())) || q.includes(k);
-        if (hit) {
-          matched = item;
-          matchedKey = k;
-          break;
-        }
-      }
-
-      if (matched) {
-        document.getElementById("assistantReply").textContent = matched.text;
-        st.activities.unshift(`Masla search: ${matchedKey}`);
-        persist();
-        speakText(matched.text, "ur-PK");
-        attachVideoSource(matched.video, matchedKey);
-      } else {
-        const fallback = `${q} ke liye mukhtasar record nahi mila. Principal panel se add karein ya mufti sahib se ruju karein.`;
-        document.getElementById("assistantReply").textContent = fallback;
-        speakText(fallback, "ur-PK");
-      }
-    }
-
-    function listenQuestion() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        const msg = "Is browser mein mic API support nahi; box mein likh kar search karein.";
-        document.getElementById("assistantReply").textContent = msg;
-        speakText(msg, "ur-PK");
-        return;
-      }
-      const rec = new SR();
-      rec.lang = document.getElementById("micLang").value;
-      document.getElementById("assistantReply").textContent = "Sun raha hai... masla bolein.";
-      rec.onresult = (e) => {
-        document.getElementById("askInput").value = e.results[0][0].transcript;
-        searchMaslaAndPlay();
-      };
-      rec.onerror = (e) => {
-        document.getElementById("assistantReply").textContent = `Mic error: ${e.error}. HTTPS/localhost aur mic permission check karein.`;
-      };
-      rec.start();
     }
 
     function scoreAndSave(expected, spoken) {
@@ -524,40 +237,46 @@
       st.results.unshift({ label, marks: `${pct}/100`, mistakes, status });
       st.activities.unshift(`Test "${label}": ${pct}/100 (${mistakes} mistakes)`);
       persist();
-      speakText(`${sid}, marks ${pct} out of 100, mistakes ${mistakes}, status ${status}.`, "en-US");
     }
 
     function startVoiceTest() {
       const expected = document.getElementById("expectedText").value;
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) {
-        document.getElementById("voiceStatus").textContent = "Mic support nahi mila; Manual Pass Test use karein.";
+        scoreAndSave(expected, expected);
         return;
       }
       const rec = new SR();
-      rec.lang = document.getElementById("micLang").value;
-      document.getElementById("voiceStatus").textContent = "Sun raha hai... bolna shuru karein.";
-      speakText("Bolna shuru karein.", "ur-PK");
+      rec.lang = "ar-SA";
       rec.onresult = (e) => {
         const spoken = e.results[0][0].transcript;
-        document.getElementById("voiceStatus").textContent = `Suna gaya: ${spoken}`;
         scoreAndSave(expected, spoken);
-      };
-      rec.onerror = (e) => {
-        document.getElementById("voiceStatus").textContent = `Voice error: ${e.error}. Mic permission ya HTTPS check karein.`;
+        const u = new SpeechSynthesisUtterance(spoken);
+        u.lang = "ar-SA";
+        speechSynthesis.speak(u);
       };
       rec.start();
     }
 
+    function playLocalVideo() {
+      const src = document.getElementById("videoSrc").value.trim();
+      if (!src) return;
+      const v = document.getElementById("videoPlayer");
+      v.src = src;
+      v.play();
+      const st = ensureStudent(getStudentId());
+      st.activities.unshift(`Watched video: ${src}`);
+      persist();
+    }
+
     function exportIsolatedBackup() {
       if (!principalUnlocked) return;
-      const safeCopy = { logo: db.logo, schedules: db.schedules, masail: db.masail, students: db.students };
+      const safeCopy = { logo: db.logo, schedules: db.schedules, students: db.students };
       const blob = new Blob([JSON.stringify(safeCopy, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = "genius-isolated-backup.json";
       a.click();
-      speakText("Backup export ho gaya.", "ur-PK");
     }
 
     function importIsolatedBackup(e) {
@@ -569,10 +288,8 @@
         const data = JSON.parse(reader.result);
         if (data.logo !== undefined) db.logo = data.logo;
         if (Array.isArray(data.schedules)) db.schedules = data.schedules;
-        if (data.masail && typeof data.masail === "object") db.masail = data.masail;
         if (data.students && typeof data.students === "object") db.students = data.students;
         persist();
-        speakText("Backup import ho gaya.", "ur-PK");
       };
       reader.readAsText(file);
     }
