@@ -56,6 +56,7 @@
       <label style="margin-left:auto;">
         <input type="checkbox" id="voiceReplyToggle" checked /> Har Harkat Voice ON
       </label>
+      <select id="voiceListSelect" title="Available System Voice" style="max-width:190px;"></select>
       <span id="authBadge" style="font-weight:700; color:#0f4c3a;"></span>
     </div>
   </div>
@@ -78,7 +79,7 @@
     <hr />
     <div class="row">
       <input id="maslaKey" placeholder="Keyword (e.g. tayammum)" />
-      <input id="maslaVideo" placeholder="Video path (e.g. videos/tayammum.mp4)" style="width:220px;" />
+      <input id="maslaVideo" placeholder="Video URL/path (e.g. videos/tayammum.mp4)" style="width:220px;" />
       <input id="maslaText" placeholder="Step-by-step masla (parhne aur voice ke liye)" style="width:300px;" />
       <button onclick="addMaslaItem()">Masla + Video Save</button>
     </div>
@@ -105,7 +106,7 @@
         <button onclick="searchMaslaAndPlay()">Video + Voice Jawab</button>
         <button class="secondary" onclick="listenQuestion()">Bol Kar Puchein (Mic)</button>
         <button class="secondary" onclick="speakCurrentReply()">Dobara Sunein</button>
-        <button class="secondary" onclick="speechSynthesis.cancel()">Voice Band</button>
+        <button class="secondary" onclick="stopAllVoice()">Voice Band</button>
       </div>
       <div style="margin-top:6px;">
         <span class="chip" onclick="quickMasla('wudu')">Wudu / Wazu</span>
@@ -121,14 +122,16 @@
 
       <div class="row" style="margin-top:10px; align-items:flex-start;">
         <div style="flex:1; min-width:260px;">
-          <video id="videoPlayer" controls playsinline style="width:100%; max-height:360px; border-radius:10px; background:#000;"></video>
+          <video id="videoPlayer" controls playsinline preload="metadata" style="width:100%; max-height:360px; border-radius:10px; background:#000;"></video>
           <div id="videoStatus" class="status-msg"></div>
         </div>
         <div style="min-width:220px; max-width:270px;">
           <strong>Direct Local Video Chalayein:</strong>
           <input type="file" id="videoFile" accept="video/mp4,video/*" onchange="playPickedVideo(event)" style="width:100%;" />
+          <input id="directVideoUrl" placeholder="Ya direct .mp4 link paste karein" style="width:100%;" />
+          <button class="secondary" onclick="playDirectUrl()">Link Se Chalayein</button>
           <small style="display:block; color:#556860; margin-top:6px;">
-            Auto-video ke liye <code>videos/</code> folder mein <code>wudu.mp4</code>, <code>namaz.mp4</code>, <code>ghusl.mp4</code> waghera rakhein.
+            Auto-video ke liye repo/folder mein <code>videos/wudu.mp4</code> rakhein ya yahan se direct file/link dein.
           </small>
         </div>
       </div>
@@ -170,7 +173,7 @@
   </div>
 
   <script>
-    const DB_KEY = "genius_public_isolated_db_v3";
+    const DB_KEY = "genius_public_isolated_db_v4";
     const DEFAULT_PIN_HASH = "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4"; // 1234
 
     const DEFAULT_MASAIL = {
@@ -217,6 +220,44 @@
     if (!db.masail) db.masail = DEFAULT_MASAIL;
     let principalUnlocked = false;
     let lastSpokenText = "";
+    let voicesCache = [];
+    let currentBlobUrl = "";
+
+    function loadVoices() {
+      if (!("speechSynthesis" in window)) return;
+      voicesCache = speechSynthesis.getVoices() || [];
+      const sel = document.getElementById("voiceListSelect");
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = voicesCache.length
+        ? voicesCache.map((v, i) => `<option value="${i}">${v.name} (${v.lang})</option>`).join("")
+        : `<option value="">Default System Voice</option>`;
+      if (prev && voicesCache[prev]) sel.value = prev;
+    }
+
+    if ("speechSynthesis" in window) {
+      loadVoices();
+      speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    function pickBestVoice(lang) {
+      if (!voicesCache.length) return null;
+      const sel = document.getElementById("voiceListSelect");
+      if (sel && sel.value !== "" && voicesCache[Number(sel.value)]) {
+        return voicesCache[Number(sel.value)];
+      }
+      const prefix = (lang || "ur").split("-")[0].toLowerCase();
+      return (
+        voicesCache.find(v => v.lang.toLowerCase().startsWith(prefix)) ||
+        voicesCache.find(v => v.lang.toLowerCase().startsWith("hi")) ||
+        voicesCache.find(v => v.lang.toLowerCase().startsWith("en")) ||
+        voicesCache[0]
+      );
+    }
+
+    function stopAllVoice() {
+      if ("speechSynthesis" in window) speechSynthesis.cancel();
+    }
 
     function persist() {
       localStorage.setItem(DB_KEY, JSON.stringify(db));
@@ -239,10 +280,23 @@
     function speakText(text, lang = "ur-PK") {
       lastSpokenText = text;
       if (!document.getElementById("voiceReplyToggle").checked) return;
-      if (!("speechSynthesis" in window)) return;
+      if (!("speechSynthesis" in window)) {
+        document.getElementById("voiceStatus").textContent = "Is browser mein speechSynthesis available nahi.";
+        return;
+      }
       speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = lang;
+      const voice = pickBestVoice(lang);
+      const clean = String(text || "").replace(/\n+/g, ". ");
+      const u = new SpeechSynthesisUtterance(clean);
+      if (voice) {
+        u.voice = voice;
+        u.lang = voice.lang;
+      } else {
+        u.lang = lang;
+      }
+      u.onerror = () => {
+        document.getElementById("voiceStatus").textContent = "Voice playback block hui; upar se doosri voice select karein.";
+      };
       speechSynthesis.speak(u);
     }
 
@@ -332,19 +386,45 @@
       searchMaslaAndPlay();
     }
 
-    function playVideoUrl(src, label) {
+    function attachVideoSource(src, label) {
       const v = document.getElementById("videoPlayer");
       const status = document.getElementById("videoStatus");
       if (!src) {
-        status.textContent = "Is masle ke liye abhi koi video link set nahi.";
+        status.textContent = "Is masle ke liye koi video link set nahi.";
         return;
       }
+      v.pause();
+      v.removeAttribute("src");
+      v.load();
       v.src = src;
-      v.play().then(() => {
-        status.textContent = `Video chal rahi hai: ${label} (${src})`;
-      }).catch(() => {
-        status.textContent = `Video file nahi mili (${src}). Isay 'videos/' folder mein rakhein ya right side se direct file chunein.`;
-      });
+      v.onerror = () => {
+        status.textContent = `Video load nahi hui (${label}). Agar repo mein ${src} nahi hai to right side se .mp4 file chunein ya direct link dein.`;
+      };
+      v.onloadeddata = () => {
+        status.textContent = `Video ready: ${label}`;
+      };
+      const playPromise = v.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {
+          status.textContent = `Video loaded (${label}). Autoplay block ho to play button dabayein.`;
+        });
+      }
+    }
+
+    function playDirectUrl() {
+      const url = document.getElementById("directVideoUrl").value.trim();
+      if (!url) return;
+      attachVideoSource(url, url);
+    }
+
+    function playPickedVideo(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+      currentBlobUrl = URL.createObjectURL(file);
+      attachVideoSource(currentBlobUrl, file.name);
+      ensureStudent(getStudentId()).activities.unshift(`Watched file: ${file.name}`);
+      persist();
     }
 
     function searchMaslaAndPlay() {
@@ -391,7 +471,7 @@
         st.activities.unshift(`Masla search: ${matchedKey}`);
         persist();
         speakText(matched.text, "ur-PK");
-        playVideoUrl(matched.video, matchedKey);
+        attachVideoSource(matched.video, matchedKey);
       } else {
         const fallback = `${q} ke liye mukhtasar record nahi mila. Principal panel se add karein ya mufti sahib se ruju karein.`;
         document.getElementById("assistantReply").textContent = fallback;
@@ -415,7 +495,7 @@
         searchMaslaAndPlay();
       };
       rec.onerror = (e) => {
-        document.getElementById("assistantReply").textContent = `Mic error: ${e.error}. Microphone permission allow karein.`;
+        document.getElementById("assistantReply").textContent = `Mic error: ${e.error}. HTTPS/localhost aur mic permission check karein.`;
       };
       rec.start();
     }
@@ -467,21 +547,6 @@
         document.getElementById("voiceStatus").textContent = `Voice error: ${e.error}. Mic permission ya HTTPS check karein.`;
       };
       rec.start();
-    }
-
-    function playPickedVideo(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const v = document.getElementById("videoPlayer");
-      v.src = URL.createObjectURL(file);
-      v.play().then(() => {
-        document.getElementById("videoStatus").textContent = `Chal rahi hai: ${file.name}`;
-        speakText(`Video chal rahi hai: ${file.name}`, "ur-PK");
-      }).catch(() => {
-        document.getElementById("videoStatus").textContent = "Video codec ya browser play block kar raha hai.";
-      });
-      ensureStudent(getStudentId()).activities.unshift(`Watched file: ${file.name}`);
-      persist();
     }
 
     function exportIsolatedBackup() {
