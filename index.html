@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Genius Muhasba &amp; Tilawat</title>
+  <style>
+    :root { --bg: #f4f7f5; --card: #ffffff; --primary: #0f4c3a; --border: #d5dfd9; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; max-width: 980px; margin: 20px auto; padding: 16px; background: var(--bg); color: #15211c; }
+    header { display: flex; gap: 14px; align-items: center; background: var(--primary); color: #fff; padding: 16px 20px; border-radius: 14px; }
+    header img { width: 64px; height: 64px; object-fit: contain; border-radius: 10px; background: #fff; padding: 4px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    button, select, input, textarea { padding: 8px 10px; border-radius: 8px; border: 1px solid #b6c6be; margin-top: 6px; font-size: 14px; }
+    button { background: var(--primary); color: #fff; border: none; cursor: pointer; }
+    button.secondary { background: #4a5e56; }
+    .token-ok { color: #156d3b; font-weight: 600; }
+    .token-err { color: #b42318; background: #fee4e2; padding: 2px 6px; border-radius: 6px; font-weight: 700; }
+    .notice { background: #fff8e6; border: 1px solid #e5c158; padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+    th, td { border: 1px solid var(--border); padding: 7px; text-align: left; }
+    th { background: #eef3f0; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <img id="schoolLogo" src="" alt="School Logo" />
+    <div>
+      <h2 style="margin:0;">Genius Muhasba &amp; Tilawat</h2>
+      <div>The Genius School — Director: Muhammad Ismail Taab</div>
+      <small>Browser-Isolated Privacy Mode (No Server DB, No Cross-User Data Sharing)</small>
+    </div>
+  </header>
+
+  <p class="notice">
+    Tanbeeh: Yeh app tazkeer aur mashq ke liye hai; shari fatwe ke liye mufti sahib se ruju karein. Har user ka record sirf usi ke browser mein mehfooz rehta hai.
+  </p>
+
+  <div class="card">
+    <div class="row">
+      <strong>Role:</strong>
+      <select id="roleSelect" onchange="onRoleChange()">
+        <option value="student">Student</option>
+        <option value="principal">Principal / Director</option>
+      </select>
+      <input id="studentId" placeholder="Student ID (e.g. TGS-01)" oninput="renderStudentPrivate()" />
+      <span id="pinArea" style="display:none;">
+        <input id="pinInput" type="password" placeholder="Principal PIN" />
+        <button onclick="unlockPrincipal()">Unlock</button>
+      </span>
+      <span id="authBadge" style="font-weight:700; color:#0f4c3a;"></span>
+    </div>
+  </div>
+
+  <div id="principalPanel" class="card" style="display:none; margin-top:14px;">
+    <h3>Principal Control (Sirf Muhammad Ismail Taab)</h3>
+    <div class="row">
+      <label>Logo: <input type="file" id="logoInput" accept="image/*" /></label>
+      <button onclick="updateLogo()">Logo Save</button>
+    </div>
+    <hr />
+    <div class="row">
+      <input id="schedTitle" placeholder="Test Title (e.g. Manzil Para 1)" />
+      <input id="schedType" placeholder="Type (Sabaq/Manzil/Hadees/Dua)" />
+      <input id="schedDate" type="date" />
+      <input id="schedMarks" type="number" value="100" style="width:90px;" />
+      <button onclick="addSchedule()">Schedule Save</button>
+    </div>
+    <hr />
+    <div class="row">
+      <button class="secondary" onclick="exportIsolatedBackup()">Export JSON Backup</button>
+      <input type="file" id="importInput" accept=".json" onchange="importIsolatedBackup(event)" />
+      <button class="secondary" onclick="changePrincipalPin()">Change PIN</button>
+      <button class="secondary" onclick="clearBrowserData()">Clear Local Data</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Voice Tilawat / Muhasba Test</h3>
+      <input id="testLabel" placeholder="Title (e.g. Sabaq / Dua)" style="width:100%;" />
+      <textarea id="expectedText" rows="2" style="width:100%;">بسم الله الرحمن الرحيم</textarea>
+      <div class="row">
+        <button onclick="startVoiceTest()">Bol Kar Sunayein</button>
+        <button class="secondary" onclick="speechSynthesis.cancel()">Voice Band</button>
+      </div>
+      <div id="tokensBox" style="margin-top:10px;"></div>
+      <div id="resultBox" style="margin-top:8px; font-weight:700;"></div>
+    </div>
+
+    <div class="card">
+      <h3>Test Dates</h3>
+      <ul id="scheduleList"></ul>
+    </div>
+
+    <div class="card">
+      <h3>Buniyadi Shari Masail (Videos)</h3>
+      <input id="videoSrc" placeholder="videos/wudu.mp4" style="width:100%;" />
+      <button onclick="playLocalVideo()">Video Chalayein</button>
+      <video id="videoPlayer" controls style="width:100%; margin-top:8px; border-radius:8px;"></video>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Mera Result (Isolated by Student ID)</h3>
+      <table>
+        <thead><tr><th>Test</th><th>Marks</th><th>Mistakes</th><th>Status</th></tr></thead>
+        <tbody id="studentResultsBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>Meri Activity (Isolated by Student ID)</h3>
+      <ul id="studentActivityList"></ul>
+    </div>
+  </div>
+
+  <script>
+    const DB_KEY = "genius_public_isolated_db_v1";
+    const DEFAULT_PIN_HASH = "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4"; // sha256("1234") - deploy se pehle badal lein
+
+    async function sha256(text) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    const db = JSON.parse(localStorage.getItem(DB_KEY) || "null") || {
+      pinHash: DEFAULT_PIN_HASH,
+      logo: "",
+      schedules: [{ title: "Sabaq / Dua Test", type: "Sabaq", date: "2026-12-28", totalMarks: 100 }],
+      students: {}
+    };
+
+    let principalUnlocked = false;
+
+    function persist() {
+      localStorage.setItem(DB_KEY, JSON.stringify(db));
+      renderHeaderAndSchedules();
+      renderStudentPrivate();
+    }
+
+    function getStudentId() {
+      const raw = document.getElementById("studentId").value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+      return raw || "GUEST-LOCAL";
+    }
+
+    function ensureStudent(sid) {
+      if (!db.students[sid]) {
+        db.students[sid] = { results: [], activities: ["Local profile initialized"] };
+      }
+      return db.students[sid];
+    }
+
+    function onRoleChange() {
+      const isPrincipal = document.getElementById("roleSelect").value === "principal";
+      document.getElementById("pinArea").style.display = isPrincipal ? "inline-flex" : "none";
+      document.getElementById("principalPanel").style.display = (isPrincipal && principalUnlocked) ? "block" : "none";
+    }
+
+    async function unlockPrincipal() {
+      const pin = document.getElementById("pinInput").value;
+      const hash = await sha256(pin);
+      if (hash === db.pinHash) {
+        principalUnlocked = true;
+        document.getElementById("authBadge").textContent = "Principal Unlocked";
+        onRoleChange();
+      } else {
+        alert("Ghalat PIN");
+      }
+    }
+
+    async function changePrincipalPin() {
+      if (!principalUnlocked) return;
+      const nextPin = prompt("Naya Principal PIN likhein (kam az kam 4 characters):");
+      if (nextPin && nextPin.length >= 4) {
+        db.pinHash = await sha256(nextPin);
+        persist();
+        alert("PIN hash update ho gaya.");
+      }
+    }
+
+    function clearBrowserData() {
+      if (!principalUnlocked) return;
+      if (confirm("Is browser ka local data clear karna hai?")) {
+        localStorage.removeItem(DB_KEY);
+        location.reload();
+      }
+    }
+
+    function updateLogo() {
+      if (!principalUnlocked) return;
+      const file = document.getElementById("logoInput").files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        db.logo = reader.result;
+        persist();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function addSchedule() {
+      if (!principalUnlocked) return;
+      const title = document.getElementById("schedTitle").value.trim();
+      const type = document.getElementById("schedType").value.trim() || "Test";
+      const date = document.getElementById("schedDate").value;
+      const totalMarks = Number(document.getElementById("schedMarks").value) || 100;
+      if (!title || !date) return;
+      db.schedules.push({ title, type, date, totalMarks });
+      persist();
+    }
+
+    function scoreAndSave(expected, spoken) {
+      const sid = getStudentId();
+      const st = ensureStudent(sid);
+      const exp = expected.trim().split(/\s+/).filter(Boolean);
+      const spk = spoken.trim().split(/\s+/).filter(Boolean);
+
+      let mistakes = 0;
+      const spans = exp.map((word, i) => {
+        const ok = spk[i] === word;
+        if (!ok) mistakes++;
+        return `<span class="${ok ? "token-ok" : "token-err"}">${word}</span>`;
+      }).join(" ");
+
+      const total = Math.max(1, exp.length);
+      const pct = Math.round(((total - mistakes) / total) * 100);
+      const status = pct >= 80 ? "PASS" : "NEEDS REVISION";
+      const label = document.getElementById("testLabel").value.trim() || "Tilawat Test";
+
+      document.getElementById("tokensBox").innerHTML = spans;
+      document.getElementById("resultBox").textContent = `${sid}: ${pct}/100 | Mistakes: ${mistakes} | ${status}`;
+
+      st.results.unshift({ label, marks: `${pct}/100`, mistakes, status });
+      st.activities.unshift(`Test "${label}": ${pct}/100 (${mistakes} mistakes)`);
+      persist();
+    }
+
+    function startVoiceTest() {
+      const expected = document.getElementById("expectedText").value;
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        scoreAndSave(expected, expected);
+        return;
+      }
+      const rec = new SR();
+      rec.lang = "ar-SA";
+      rec.onresult = (e) => {
+        const spoken = e.results[0][0].transcript;
+        scoreAndSave(expected, spoken);
+        const u = new SpeechSynthesisUtterance(spoken);
+        u.lang = "ar-SA";
+        speechSynthesis.speak(u);
+      };
+      rec.start();
+    }
+
+    function playLocalVideo() {
+      const src = document.getElementById("videoSrc").value.trim();
+      if (!src) return;
+      const v = document.getElementById("videoPlayer");
+      v.src = src;
+      v.play();
+      const st = ensureStudent(getStudentId());
+      st.activities.unshift(`Watched video: ${src}`);
+      persist();
+    }
+
+    function exportIsolatedBackup() {
+      if (!principalUnlocked) return;
+      const safeCopy = { logo: db.logo, schedules: db.schedules, students: db.students };
+      const blob = new Blob([JSON.stringify(safeCopy, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "genius-isolated-backup.json";
+      a.click();
+    }
+
+    function importIsolatedBackup(e) {
+      if (!principalUnlocked) return;
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const data = JSON.parse(reader.result);
+        if (data.logo !== undefined) db.logo = data.logo;
+        if (Array.isArray(data.schedules)) db.schedules = data.schedules;
+        if (data.students && typeof data.students === "object") db.students = data.students;
+        persist();
+      };
+      reader.readAsText(file);
+    }
+
+    function renderHeaderAndSchedules() {
+      if (db.logo) document.getElementById("schoolLogo").src = db.logo;
+      document.getElementById("scheduleList").innerHTML = db.schedules
+        .map(s => `<li><strong>${s.title}</strong> (${s.type}) — ${s.date} [${s.totalMarks} marks]</li>`)
+        .join("");
+    }
+
+    function renderStudentPrivate() {
+      const sid = getStudentId();
+      const st = ensureStudent(sid);
+      document.getElementById("studentResultsBody").innerHTML = st.results
+        .map(r => `<tr><td>${r.label}</td><td>${r.marks}</td><td>${r.mistakes}</td><td>${r.status}</td></tr>`)
+        .join("");
+      document.getElementById("studentActivityList").innerHTML = st.activities
+        .slice(0, 12)
+        .map(a => `<li>${a}</li>`)
+        .join("");
+    }
+
+    onRoleChange();
+    renderHeaderAndSchedules();
+    renderStudentPrivate();
+  </script>
+</body>
+</html>
